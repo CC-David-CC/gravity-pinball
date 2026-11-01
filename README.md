@@ -24,9 +24,9 @@ audible speaker testing and the full three-table acceptance run remain open.
 ## Test
 
 ```sh
-npm ci --prefix apps/system/gravity-pinball --ignore-scripts
-npm run typecheck --prefix apps/system/gravity-pinball
-npm test --prefix apps/system/gravity-pinball
+npm ci --prefix apps/games/02-three-physics-xr/gravity-pinball --ignore-scripts
+npm run typecheck --prefix apps/games/02-three-physics-xr/gravity-pinball
+npm test --prefix apps/games/02-three-physics-xr/gravity-pinball
 node tests/gravity-pinball-browser.test.mjs
 CODI_PHONE=1 node tests/gravity-pinball-browser.test.mjs
 node tests/gravity-pinball-account.test.mjs
