@@ -1,0 +1,123 @@
+{
+  "category": "02-three-physics-xr",
+  "id": "gravity-pinball",
+  "title": "Gravity Pinball",
+  "genre": "Single-player physical pinball",
+  "pitch": "A small physical pinball table with crisp flippers, three balls and a readable sequence of light-up targets.",
+  "capabilities": [
+    "Motorized joints and fast-ball CCD",
+    "Contact event filtering",
+    "Instrument panels and real-time performance"
+  ],
+  "rules": [
+    "Two bounded flipper motors, plunger and three balls. Scoring uses contact entry/cooldown rules, not every solver callback.",
+    "Complete a three-target sequence to open a bonus lane. No multiball in the first polished release.",
+    "Reset-ball recovery is explicit after a stuck-ball timeout and does not award points."
+  ],
+  "content": "One original polished table, three target sequences and local high score.",
+  "state": [
+    "world snapshot",
+    "balls remaining",
+    "score and target sequence",
+    "cooldowns and plunger state",
+    "high score"
+  ],
+  "actions": [
+    {
+      "command": "flippers",
+      "desktop": "Left/right Shift",
+      "phone": "Large left/right bottom zones; simultaneous touch",
+      "xr": "Two visible virtual buttons or controller actions"
+    },
+    {
+      "command": "plunger",
+      "desktop": "Hold/release Space",
+      "phone": "Hold/release Launch",
+      "xr": "Ray button or controller trigger with visible power"
+    },
+    {
+      "command": "nudge",
+      "desktop": "N with limited budget",
+      "phone": "Nudge button",
+      "xr": "Nudge button; never require headset movement"
+    }
+  ],
+  "rive": {
+    "asset": "pinball-marquee.riv",
+    "role": "Animated score marquee and lane indicators rendered on the table.",
+    "properties": {
+      "score": "integer >=0",
+      "balls": "integer 0..3",
+      "bonusProgress": "number 0..1"
+    },
+    "events": [
+      "bumper",
+      "bonus",
+      "gameOver"
+    ],
+    "states": [
+      "attract",
+      "play",
+      "bonus",
+      "result"
+    ],
+    "artboard": "Main",
+    "stateMachine": "Presentation",
+    "assetStatus": "to_author"
+  },
+  "polish": [
+    "Strong flipper feel with synchronized audio",
+    "Strobe-free bonus mode available",
+    "Score marquee remains legible on phone and in XR"
+  ],
+  "tests": [
+    "One sustained contact does not generate unlimited score.",
+    "Flipper held during pause is neutralized on resume.",
+    "No fast-ball tunneling within tested speed cap.",
+    "Stuck recovery grants no score.",
+    "Two touch pointers operate independent flippers.",
+    "XR entry does not step physics twice."
+  ],
+  "loop": [
+    "sample held flipper commands and queued plunger release",
+    "apply motor targets and bounded impulses",
+    "step physics with CCD",
+    "deduplicate contact scoring and update lane state",
+    "handle drain/stuck conditions and update Rive marquee"
+  ],
+  "save": "Same-build physics snapshot plus all logical timers and counters.",
+  "wave": 3,
+  "xr_mode": "tabletop",
+  "xr_presentation": "A reachable miniature table with a world-space marquee and virtual flipper controls.",
+  "comfort": "Fixed viewpoint relative to room; physical table scaling is a presentation transform.",
+  "specVersion": 1,
+  "status": "planned",
+  "implementation": "not_started",
+  "runtimeTests": "not_run",
+  "engine": "Three.js + Rapier",
+  "singlePlayer": true,
+  "phoneRequired": true,
+  "mountContract": {
+    "export": "mount",
+    "synchronous": true,
+    "returns": [
+      "element",
+      "dispose"
+    ],
+    "productionEntry": "index.mjs",
+    "suppliedEntry": "index.pseudo.mjs"
+  },
+  "xrRequired": true,
+  "riveRequired": true,
+  "riveAssetIncluded": false,
+  "documentKind": "Same-build physics snapshot plus all logical timers and counters.",
+  "sources": [
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S12",
+    "S13"
+  ]
+}
