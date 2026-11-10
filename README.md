@@ -40,3 +40,7 @@ scores are not imported. Keyboard shortcuts act only in the focused game
 window and do not consume text-field input. A local registered-account test
 covers those rules, server sync, and reopening at a phone-sized viewport;
 physical touch was not tested.
+
+## Design requirements
+
+The original [design brief, controls, save rules, artwork and acceptance plans](design/README.md) are retained as reference. They describe targets; the implementation and qualification status above takes precedence.
