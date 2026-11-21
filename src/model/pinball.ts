@@ -55,7 +55,9 @@ export class PinballSession{
  private flipperState:Record<FlipperSide,boolean>={left:false,right:false};
  private plungerHeld=false;
 
- constructor(private readonly restore?:PinballSnapshot){
+ private readonly restore?: PinballSnapshot;
+ constructor(restore?: PinballSnapshot){
+  this.restore = restore;
   if(restore&&restore.buildFingerprint!==BUILD_FINGERPRINT)throw Error("Gravity Pinball build fingerprint mismatch.");
   this.ready=this.initialize();
  }

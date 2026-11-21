@@ -1,5 +1,5 @@
-import {afterEach,describe,expect,it} from "vitest";
-import {PinballSession,decodeSave,encodeSave,TARGET_COOLDOWN_TICKS} from "../src/model/pinball.js";
+import {afterEach,describe,expect,it} from "./test-shim.ts";
+import {PinballSession,decodeSave,encodeSave,TARGET_COOLDOWN_TICKS} from "../src/model/pinball.ts";
 
 const sessions:PinballSession[]=[];
 async function session(){const value=new PinballSession();sessions.push(value);await value.ready;return value}
