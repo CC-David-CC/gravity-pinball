@@ -42,3 +42,24 @@ describe("Gravity Pinball rules",()=>{
   expect(()=>decodeSave(JSON.stringify({format:"ksu.game.save",schemaVersion:1,appId:"gravity-pinball",kind:"physics-checkpoint",contentVersion:"1",payload:{}}))).toThrow(/invalid/);
  });
 });
+
+describe("Gravity Pinball restart",()=>{
+ it("rebuilds the board with fresh physics handles after play",async()=>{
+  const game=await session();
+  const initial=game.ballView();
+  for(let run=0;run<3;run++){
+   game.start();
+   game.setFlipper("left",true);
+   game.setPlungerHeld(true);
+   for(let i=0;i<12;i++)game.step();
+   game.restart();
+   expect(game.paused).toBe(true);
+   expect(game.ballView()).toEqual(initial);
+   expect(game.tick).toBe(0);
+   expect(game.ballsRemaining).toBe(3);
+   expect(game.score).toBe(0);
+   expect(game.plungerPower).toBe(0);
+   expect(decodeSave(encodeSave(game)).payload.tick).toBe(0);
+  }
+ });
+});

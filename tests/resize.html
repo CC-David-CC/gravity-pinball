@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Board resize regression</title>
+<!-- Open in a desktop viewport 1366 pixels wide. Use the app stylesheet and
+     reproduce the renderer setting both backing dimensions after each resize. -->
+<link rel="stylesheet" href="../style.css">
+<style>*{box-sizing:border-box}</style>
+<div id="a" class="gravity-pinball-app" style="height:536px"><section class="pinball-view"><div class="pinball-layout"><div class="pinball-stage" id="s"><canvas id="c"></canvas></div><aside class="pinball-side"></aside></div></section></div>
+<script>
+const a=document.querySelector('#a');
+const s=document.querySelector('#s');
+const c=document.querySelector('#c');
+const sizes=[];
+for(const width of [1292,645,1292,645,1292]){
+ a.style.width=width+'px';
+ const w=s.clientWidth,h=s.clientHeight;
+ c.width=w;
+ c.height=h;
+ sizes.push([s.clientWidth,s.clientHeight])
+}
+const passed=sizes.every(([w,h],i)=>h===518 && w===(i%2?319:966));
+document.body.textContent=(passed?'PASS ':'FAIL ')+JSON.stringify(sizes);
+if(!passed)throw Error('Board size changed after tiling');
+</script>

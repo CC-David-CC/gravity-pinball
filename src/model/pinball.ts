@@ -123,6 +123,12 @@ export class PinballSession{
   this.nudgeBudget--;this.ball.applyImpulse({x:2.2,y:1.2,z:0},true);this.stuckTicks=0;return true;
  }
  restart(){
+  if(this.disposed)throw Error("Gravity Pinball is closed.");
+  // Every body belongs to the old physics world, including the drained ball.
+  this.ball=null;
+  this.leftFlipper=null;
+  this.rightFlipper=null;
+  this.clearHeldInput();
   if(this.world){this.world.free();this.world=null}
   this.world=new RAPIER.World({x:0,y:-9.81,z:0});this.world.timestep=TICK_MS/1000;
   this.paused=true;this.gameOver=false;this.tick=0;this.ballsRemaining=MAX_BALLS;this.score=0;this.targetsLit=[false,false,false];this.targetCooldowns=[0,0,0];this.bonusSequences=0;this.plungerPower=0;this.nudgeBudget=3;this.stuckTicks=0;this.buildTable();
