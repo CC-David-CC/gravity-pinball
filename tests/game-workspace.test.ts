@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 // @ts-ignore Node built-in
 import {stripTypeScriptTypes} from 'node:module';
-import {bindGameWorkspace} from '../src/view/game-workspace.ts';
+import {bindGameWorkspace, type GameLaunch} from '../src/view/game-workspace.ts';
 import {PinballSession, encodeSave, decodeSave} from '../src/model/pinball.ts';
 
 function fixture(guest = true) {
@@ -36,7 +36,7 @@ function fixture(guest = true) {
     },
   };
   const host={
-    w:{launchContext:undefined as {owner:string;path:string}|undefined},
+    w:{launchContext:undefined as GameLaunch|undefined},
     signal:controller.signal,session:()=>state.identity,
     ui:{confirm:async()=>true},
     storage:{
@@ -54,7 +54,7 @@ test('a missing guest store or a mismatched launch owner never falls back to acc
   const f=fixture();
   Reflect.deleteProperty(f.host.storage,'workspaceMirrorContext');
   await assert.rejects(f.binding().fileContext(),/unavailable/);
-  f.host.w.launchContext={owner:'other',path:'/Private.game.json'};
+  f.host.w.launchContext={version:1,storage:'temporary',sha256:'0'.repeat(64),owner:'other',path:'/Private.game.json'};
   await assert.rejects(f.binding().fileContext(),/workspace changed/);
   assert.deepEqual(f.state.stores,[]);
 });
@@ -111,6 +111,8 @@ for(const guest of [true,false])test((guest?'guest':'member')+' saves, reopens p
     assert.deepEqual(f.state.versions,[null]);
     assert.match(app.message(),guest?/this tab.*Download.*Files/:/syncing with the server/);
     assert.equal(f.host.w.launchContext?.owner,f.state.owner);
+    assert.equal(f.host.w.launchContext?.storage,guest?'temporary':'mirror');
+    assert.match(f.host.w.launchContext?.sha256,/^[a-f0-9]{64}$/);
     await app.open();
     assert.notEqual(app.current(),initial,app.message());
     assert.equal(app.current().paused,true);
@@ -128,3 +130,75 @@ for(const guest of [true,false])test((guest?'guest':'member')+' saves, reopens p
     assert.deepEqual([...new Set(f.state.stores)],[guest?'guest':'account']);
   } finally {app.current().dispose();}
 });
+
+
+for (const guest of [true,false]) {
+  const storage=guest?'temporary':'mirror';
+  test(storage+' Files launch opens the selected bytes without a picker and rejects stale restores',async()=>{
+    const f=fixture(guest);
+    const saved=new PinballSession();
+    await saved.ready;
+    const data=new TextEncoder().encode(encodeSave(saved));
+    saved.dispose();
+    const target='/Tests/Trial.game.json';
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
+    const launch:GameLaunch={version:1,owner:f.state.owner,path:target,storage,sha256:digest};
+    f.host.storage.pickFile=async()=>{throw Error('Unexpected picker');};
+    assert.match(source,/if\s*\(gameFiles\.launch\)\s*await open\(gameFiles\.launch\)/);
+    for(const scenario of ['valid','stale','file changed','owner changed','selection changed','legacy']) {
+      f.state.file={version:'v1',status:'ok',data};
+      f.host.w.launchContext={...launch};
+      if(scenario==='legacy')delete f.host.w.launchContext.sha256;
+      if(scenario==='stale')f.host.w.launchContext.sha256='0'.repeat(64);
+      const bound=f.binding();
+      if(guest && scenario==='legacy'){
+        assert.equal(bound.valid(),false);
+        continue;
+      }
+      const fresh=new PinballSession();
+      await fresh.ready;
+      const app=actions(f.host,bound,fresh,PinballSession,encodeSave,decodeSave);
+      const original=f.host.w.launchContext;
+      const read=f.context.files.read;
+      let reads=0;
+      f.context.files.read=async p=>{
+        assert.equal(p,target);
+        const file=await read(p);
+        if(++reads===2){
+          if(scenario==='file changed')file.version='v2';
+          if(scenario==='selection changed')f.host.w.launchContext={...launch};
+          if(scenario==='owner changed')f.context.owner='other';
+        }
+        return file;
+      };
+      try {
+        await app.open(bound.launch);
+        if(scenario==='valid' || scenario==='legacy'){
+          assert.notEqual(app.current(),fresh,app.message());
+          assert.equal(app.current().paused,true);
+          assert.deepEqual(f.host.w.launchContext,launch);
+          assert.equal(reads,2);
+          assert.match(app.message(),/loaded and paused/i);
+        }else{
+          assert.equal(app.current(),fresh);
+          assert.match(app.message(),/changed/);
+          if(scenario!=='selection changed')assert.equal(f.host.w.launchContext,original);
+        }
+      } finally {
+        app.current().dispose();
+        f.context.files.read=read;
+        f.context.owner=f.state.owner;
+      }
+    }
+    assert.deepEqual([...new Set(f.state.stores)],[guest?'guest':'account']);
+  });
+  test(storage+' launch bindings reject invalid digests, paths and mismatched storage before access',async()=>{
+    const f=fixture(guest);
+    const launch:GameLaunch={version:1,owner:f.state.owner,path:'/Trial.game.json',storage,sha256:'f'.repeat(64)};
+    for(const patch of [{sha256:'short'},{path:'/../Other.game.json'},{owner:'other'},{storage:guest?'mirror':'temporary'}] as Partial<GameLaunch>[]){
+      f.host.w.launchContext={...launch,...patch};
+      await assert.rejects(f.binding().fileContext(),/workspace changed/);
+    }
+    assert.deepEqual(f.state.stores,[]);
+  });
+}

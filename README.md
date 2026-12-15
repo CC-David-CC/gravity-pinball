@@ -23,6 +23,8 @@ audible speaker testing and the full three-table acceptance run remain open.
 
 ## Guest checkpoints
 
+In the matching WebOS desktop preview, double-click a saved `.game.json` file in Files to open it paused. Files checks the selected revision before launch. If the checkpoint changed, refresh Files and open it again.
+
 Use the toolbar. Choose **Save to guest Files**, then
 **Open from guest Files** to restore a paused game. Guest saves last only
 in this tab. Download the checkpoint from Files before leaving. Signed-in
